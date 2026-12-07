@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inventario de la mueblería</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{
+  --petrol:#14323B; --petrol-2:#1D4551; --brass:#B98B2F;
+  --paper:#F1F2EE; --panel:#FBFBF9; --ink:#1A2227; --muted:#5E6A71; --line:#D8DCD6;
+  --ok:#3B7A57; --low:#B26B12; --low-ink:#8A5208; --out:#A83A32;
+  --head:'Bricolage Grotesque',system-ui,sans-serif;
+  --body:'Instrument Sans',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:var(--body);font-size:15px;line-height:1.5;background:var(--paper);color:var(--ink)}
+h1,h2,h3{font-family:var(--head);margin:0}
+.muted{color:var(--muted)}
+button{font:inherit}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+
+/* Botones */
+.btn{font-weight:600;border-radius:6px;padding:9px 14px;border:1px solid #BCC3BC;background:#fff;color:var(--ink);cursor:pointer}
+.btn:hover{background:#F4F5F2}
+.btn.primary{background:var(--petrol);border-color:var(--petrol);color:#fff}
+.btn.primary:hover{background:var(--petrol-2)}
+.btn.danger{background:var(--out);border-color:var(--out);color:#fff}
+.btn:disabled{opacity:.55;cursor:progress}
+.linklike{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;text-align:left}
+
+/* Inicio de sesión */
+.login{min-height:100vh;display:grid;grid-template-columns:1.1fr 1fr}
+.login-art{background:var(--petrol);color:#EAF0EE;padding:56px;display:flex;flex-direction:column;justify-content:center;gap:28px}
+.login-art h1{font-size:clamp(32px,4.4vw,52px);line-height:1.08;max-width:14ch}
+.login-art p{max-width:42ch;color:#B9CCCB;margin:0}
+.demo-shelf{display:flex;gap:3px;height:34px;max-width:420px}
+.demo-shelf span{border-radius:2px;background:var(--ok)}
+.demo-shelf .l{background:var(--low)}
+.demo-shelf .o{flex:0 0 6px!important;background:repeating-linear-gradient(45deg,var(--out) 0 2px,transparent 2px 4px)}
+.login-form{padding:56px;display:flex;flex-direction:column;justify-content:center;gap:18px;max-width:520px}
+.login-form h2{font-size:26px}
+.gbtn{display:inline-flex;align-items:center;gap:12px;padding:11px 18px;border-radius:6px;border:1px solid #BCC3BC;background:#fff;font-weight:600;cursor:pointer;align-self:flex-start}
+.gbtn:hover{background:#F4F5F2}
+.gbtn:disabled{opacity:.6;cursor:progress}
+.msg{padding:10px 12px;border-radius:6px;background:#EEF2EF;border:1px solid var(--line);font-size:14px}
+.msg.err{background:#F8E4E1;border-color:#E3B6B1;color:#7C2A23}
+details.setup{border-top:1px solid var(--line);padding-top:14px;font-size:14px}
+details.setup summary{cursor:pointer;font-weight:600}
+details.setup ol{padding-left:20px;margin:10px 0}
+details.setup code{background:#E6E9E4;padding:1px 5px;border-radius:3px;font-size:13px}
+.field-inline{display:flex;flex-direction:column;gap:4px;margin-top:10px}
+
+/* Aplicación */
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.rail{background:var(--petrol);color:#E8EEEC;padding:26px 18px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.brand h1{font-size:22px}
+.brand p{margin:2px 0 0;font-size:13px;color:#9FB6B8}
+.rail nav{display:flex;flex-direction:column;gap:4px}
+.nav-btn{background:none;border:0;color:inherit;padding:10px 12px;border-radius:6px;text-align:left;cursor:pointer}
+.nav-btn:hover{background:rgba(255,255,255,.07)}
+.nav-btn[aria-current="page"]{background:rgba(255,255,255,.1);box-shadow:inset 3px 0 0 var(--brass);font-weight:600}
+.rail-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:13px;color:#B9CCCB}
+.rail-foot a{color:#fff}
+.acct{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+main{padding:30px 40px 70px;max-width:1240px;width:100%}
+.topbar{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.topbar h2{font-size:30px}
+.topbar p{margin:2px 0 0;font-size:13px}
+.actions{display:flex;gap:10px}
+.banner{background:#F6E6CC;border:1px solid #E2C78F;color:#6A3F05;padding:10px 14px;border-radius:6px;margin-bottom:18px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+
+/* Resumen */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:22px 0 30px}
+.kpi{padding:16px 20px;border-left:1px solid var(--line)}
+.kpi:first-child{border-left:0;padding-left:0}
+.kpi .l{font-size:13px;color:var(--muted)}
+.kpi .v{font-family:var(--head);font-size:29px;font-weight:700;line-height:1.2}
+.kpi .s{font-size:13px;color:var(--muted)}
+.kpi .v.warn{color:var(--low-ink)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:34px}
+.col{display:flex;flex-direction:column;gap:34px;min-width:0}
+.panel h3{font-size:18px;padding-top:10px;border-top:2px solid var(--petrol);margin-bottom:6px}
+.panel .hint{margin:0 0 12px;font-size:13px;color:var(--muted)}
+.shelf-row{display:grid;grid-template-columns:110px 1fr 74px;align-items:center;gap:12px;padding:7px 0}
+.shelf-row .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.shelf-row .tot{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.shelf-track{height:30px}
+.shelf{display:flex;gap:2px;height:100%}
+.seg{min-width:5px;background:var(--ok);border-radius:2px}
+.seg.low{background:var(--low)}
+.seg.out{background:repeating-linear-gradient(45deg,var(--out) 0 2px,transparent 2px 4px)}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-2px;background:var(--ok)}
+.legend i.low{background:var(--low)}
+.legend i.out{background:repeating-linear-gradient(45deg,var(--out) 0 2px,transparent 2px 4px)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-weight:600}
+.row small{display:block;color:var(--muted)}
+.row .end{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.bar-row{padding:9px 0;border-bottom:1px solid var(--line)}
+.bar-row:last-child{border-bottom:0}
+.bar-row .top{display:flex;justify-content:space-between;gap:10px}
+.bar-row .top span:last-child{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.bar{height:6px;background:#E1E5DF;border-radius:3px;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--petrol);border-radius:3px}
+.empty{padding:34px 0;border-top:2px solid var(--petrol)}
+.empty h3{border:0;padding:0;font-size:22px;margin-bottom:6px}
+.empty p{margin:0 0 16px;color:var(--muted);max-width:52ch}
+.empty .actions{flex-wrap:wrap}
+
+/* Tabla */
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:22px 0 14px}
+.filters input,.filters select,.field input,.field select{padding:9px 10px;border:1px solid #BCC3BC;border-radius:6px;font:inherit;background:#fff;color:var(--ink);min-width:0}
+.filters input{flex:1 1 260px}
+.table-wrap{overflow-x:auto;border-top:2px solid var(--petrol)}
+table{width:100%;border-collapse:collapse;min-width:860px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:13px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+td small{display:block;color:var(--muted)}
+.code{font-size:13px;color:var(--muted);white-space:nowrap}
+.stock{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.qty{min-width:26px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.step{width:26px;height:26px;border:1px solid #BCC3BC;background:#fff;border-radius:50%;cursor:pointer;line-height:1;padding:0}
+.step:hover{background:#EEF1EC}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600}
+.pill.ok{background:#E1EFE6;color:#245A3C}
+.pill.low{background:#F6E6CC;color:#7A4706}
+.pill.out{background:#F4DAD7;color:#8C2A23}
+.row-actions{display:flex;gap:6px;justify-content:flex-end}
+.mini{padding:5px 10px;font-size:13px}
+
+/* Diálogos */
+dialog{border:0;border-radius:10px;padding:0;width:min(660px,94vw);box-shadow:0 24px 70px rgba(0,0,0,.3);color:var(--ink);background:var(--panel)}
+dialog::backdrop{background:rgba(20,50,59,.5)}
+.dlg-head{padding:20px 24px 4px}
+.dlg-head h3{font-size:22px}
+.dlg-body{padding:12px 24px 4px}
+.dlg-foot{padding:16px 24px 22px;display:flex;justify-content:flex-end;gap:10px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:13px;font-weight:600}
+.field.span{grid-column:1/-1}
+
+.toasts{position:fixed;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;z-index:50;max-width:min(380px,90vw)}
+.toast{background:var(--ink);color:#fff;padding:11px 15px;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast.err{background:var(--out)}
+
+@media (max-width:980px){
+  .login{grid-template-columns:1fr}
+  .login-art,.login-form{padding:32px 24px;max-width:none}
+  .app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 18px}
+  .rail nav{flex-direction:row}
+  .rail-foot{margin-top:0;flex-direction:row;flex-wrap:wrap;gap:6px 16px;width:100%}
+  main{padding:22px 18px 60px}
+  .kpis{grid-template-columns:1fr 1fr}
+  .kpi:nth-child(3){border-left:0;padding-left:0}
+  .kpi:nth-child(n+3){border-top:1px solid var(--line)}
+  .grid{grid-template-columns:1fr}
+  .form-grid{grid-template-columns:1fr}
+  .shelf-row{grid-template-columns:84px 1fr 60px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- Inicio de sesión -->
+<div id="login" class="login">
+  <section class="login-art">
+    <h1>Tu inventario siempre al día en Google Sheets</h1>
+    <p>Registra, edita y elimina artículos desde formularios. Cada cambio se guarda en una hoja de tu cuenta de Google y el resumen se calcula solo.</p>
+    <div class="demo-shelf" aria-hidden="true">
+      <span style="flex:6"></span><span style="flex:4"></span><span class="l" style="flex:2"></span><span style="flex:7"></span><span class="o"></span><span style="flex:3"></span><span class="l" style="flex:1"></span>
+    </div>
+  </section>
+  <section class="login-form">
+    <h2>Conecta tu cuenta de Google</h2>
+    <p class="muted" style="margin:0">Necesitamos tu permiso para crear la hoja “Inventario Mueblería” en tu Drive y mantenerla actualizada. Solo accedemos a los archivos creados por esta app.</p>
+    <div id="fileWarn" class="msg err" hidden>Abre esta página desde un servidor local, por ejemplo <b>http://localhost:5500</b>. Google no permite iniciar sesión cuando el archivo se abre directamente desde el disco.</div>
+    <button id="connect" class="gbtn" type="button">
+      <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>
+      Conectar con Google
+    </button>
+    <div id="loginMsg" class="msg" hidden role="status"></div>
+    <details class="setup" id="setup">
+      <summary>Configurar el ID de cliente de Google</summary>
+      <ol>
+        <li>En <b>console.cloud.google.com</b> crea un proyecto y activa <b>Google Sheets API</b> y <b>Google Drive API</b>.</li>
+        <li>En la pantalla de consentimiento OAuth elige tipo <b>Externo</b> y agrega tu correo como usuario de prueba.</li>
+        <li>En Credenciales crea un <b>ID de cliente OAuth</b> de tipo <b>Aplicación web</b>. En “Orígenes autorizados de JavaScript” agrega <code>http://localhost:5500</code>.</li>
+        <li>Pega el ID de cliente aquí abajo. Se guarda en este navegador.</li>
+      </ol>
+      <div class="field-inline">
+        <label for="clientId" style="font-weight:600;font-size:13px">ID de cliente</label>
+        <input id="clientId" type="text" placeholder="123456789-abc...apps.googleusercontent.com" autocomplete="off" style="padding:9px 10px;border:1px solid #BCC3BC;border-radius:6px;font:inherit">
+      </div>
+    </details>
+  </section>
+</div>
+
+<!-- Aplicación -->
+<div id="app" class="app" hidden>
+  <aside class="rail">
+    <div class="brand"><h1>Inventario</h1><p>Control de la mueblería</p></div>
+    <nav aria-label="Secciones">
+      <button class="nav-btn" data-view="resumen" aria-current="page">Resumen</button>
+      <button class="nav-btn" data-view="articulos">Artículos</button>
+    </nav>
+    <div class="rail-foot">
+      <div id="acct" class="acct"></div>
+      <a id="sheetLink" href="#" target="_blank" rel="noopener">Abrir la hoja en Google Sheets</a>
+      <button id="logout" class="linklike" type="button">Cerrar sesión</button>
+    </div>
+  </aside>
+  <main>
+    <div id="banner" class="banner" hidden>
+      <span>Tu sesión de Google venció. Reconecta para seguir sincronizando.</span>
+      <button id="reconnect" class="btn mini" type="button">Reconectar</button>
+    </div>
+    <header class="topbar">
+      <div>
+        <h2 id="title">Resumen</h2>
+        <p id="syncInfo" class="muted" role="status"></p>
+      </div>
+      <div class="actions">
+        <button id="refresh" class="btn" type="button">Actualizar</button>
+        <button class="btn primary" type="button" data-act="new">Nuevo artículo</button>
+      </div>
+    </header>
+
+    <section id="view-resumen"></section>
+
+    <section id="view-articulos" hidden>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Buscar por nombre, código, material o proveedor" aria-label="Buscar artículos">
+        <select id="fcat" aria-label="Filtrar por categoría"></select>
+        <select id="fest" aria-label="Filtrar por estado">
+          <option value="">Todos los estados</option>
+          <option value="ok">Disponible</option>
+          <option value="low">Stock bajo</option>
+          <option value="out">Agotado</option>
+        </select>
+        <span id="count" class="muted"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Código</th><th>Artículo</th><th>Categoría</th><th>Stock</th>
+            <th class="num">Costo</th><th class="num">Precio</th><th>Ubicación</th><th></th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Formulario de artículo -->
+<dialog id="dlgItem" aria-labelledby="dlgItemTitle">
+  <form id="itemForm" novalidate>
+    <div class="dlg-head"><h3 id="dlgItemTitle">Nuevo artículo</h3></div>
+    <div class="dlg-body">
+      <input type="hidden" id="f_id">
+      <div class="form-grid">
+        <div class="field span"><label for="f_nombre">Nombre del artículo *</label><input id="f_nombre" required maxlength="120"></div>
+        <div class="field"><label for="f_sku">SKU</label><input id="f_sku" maxlength="40"></div>
+        <div class="field"><label for="f_categoria">Categoría *</label><input id="f_categoria" list="catList" required maxlength="40"><datalist id="catList"></datalist></div>
+        <div class="field"><label for="f_material">Material</label><input id="f_material" maxlength="60"></div>
+        <div class="field"><label for="f_color">Color</label><input id="f_color" maxlength="40"></div>
+        <div class="field"><label for="f_cantidad">Cantidad en stock *</label><input id="f_cantidad" type="number" min="0" step="1" required></div>
+        <div class="field"><label for="f_minimo">Stock mínimo *</label><input id="f_minimo" type="number" min="0" step="1" required></div>
+        <div class="field"><label for="f_costo">Costo (RD$) *</label><input id="f_costo" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label for="f_precio">Precio de venta (RD$) *</label><input id="f_precio" type="number" min="0" step="0.01" required></div>
+        <div class="field"><label for="f_proveedor">Proveedor</label><input id="f_proveedor" maxlength="80"></div>
+        <div class="field"><label for="f_ubicacion">Ubicación</label><input id="f_ubicacion" list="ubiList" maxlength="60"><datalist id="ubiList"><option value="Almacén"><option value="Exhibición"><option value="Despacho"></datalist></div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" id="cancelItem">Cancelar</button>
+      <button type="submit" class="btn primary" id="saveItem">Guardar artículo</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Confirmar eliminación -->
+<dialog id="dlgDel" aria-labelledby="dlgDelTitle">
+  <div class="dlg-head"><h3 id="dlgDelTitle">Eliminar artículo</h3></div>
+  <div class="dlg-body"><p id="delText" style="margin:8px 0 0"></p></div>
+  <div class="dlg-foot">
+    <button type="button" class="btn" id="cancelDel">Cancelar</button>
+    <button type="button" class="btn danger" id="confirmDel">Eliminar artículo</button>
+  </div>
+</dialog>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>
+/* ============ Configuración ============ */
+// Opcional: pega aquí tu ID de cliente para no escribirlo en la pantalla de inicio.
+const CLIENT_ID = '';
+
+const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
+const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
+const FILE_NAME = 'Inventario Mueblería';
+const TAB = 'Inventario';
+const TAB_ID = 1001, DASH_ID = 1002;
+const HEAD = ['ID','SKU','Nombre','Categoría','Material','Color','Cantidad','Stock mínimo','Costo','Precio','Proveedor','Ubicación','Actualizado'];
+const BASE_CATS = ['Sala','Comedor','Dormitorio','Oficina','Cocina','Exterior','Colchones','Decoración','Iluminación'];
+
+const state = {
+  token:null, expires:0, pending:null, tokenClient:null,
+  email:'', name:'', fileId:null, url:'', tabId:TAB_ID,
+  items:[], view:'resumen', busy:false, timer:null, deleteId:null
+};
+
+/* ============ Utilidades ============ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const nf2 = new Intl.NumberFormat('es-DO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nf0 = new Intl.NumberFormat('es-DO',{maximumFractionDigits:0});
+const money = n => 'RD$ ' + nf2.format(n);
+const money0 = n => 'RD$ ' + nf0.format(n);
+const pad = n => String(n).padStart(2,'0');
+function nowStr(){ const d=new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function toast(msg, type=''){
+  const t=document.createElement('div'); t.className='toast '+type; t.textContent=msg;
+  $('toasts').appendChild(t); setTimeout(()=>t.remove(), type==='err'?7000:3500);
+}
+const status = i => i.cantidad<=0 ? 'out' : (i.cantidad<=i.minimo ? 'low' : 'ok');
+const statusLabel = {ok:'Disponible',low:'Stock bajo',out:'Agotado'};
+
+/* ============ Autenticación con Google ============ */
+function getClientId(){ return (CLIENT_ID || localStorage.getItem('inv_client_id') || '').trim(); }
+
+function whenGsi(){
+  return new Promise((resolve,reject)=>{
+    let tries=0;
+    (function poll(){
+      if(window.google && google.accounts && google.accounts.oauth2) return resolve();
+      if(++tries>100) return reject(new Error('No se pudo cargar el servicio de Google. Revisa tu conexión a internet.'));
+      setTimeout(poll,100);
+    })();
+  });
+}
+function onToken(r){
+  const p=state.pending; state.pending=null;
+  if(r.error){ p && p.reject(new Error(r.error_description || r.error)); return; }
+  if(!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){
+    p && p.reject(new Error('Debes aceptar el permiso de Google Drive para que la app pueda crear y actualizar la hoja.')); return;
+  }
+  state.token=r.access_token;
+  state.expires=Date.now()+(Number(r.expires_in)-90)*1000;
+  $('banner').hidden=true;
+  p && p.resolve();
+}
+function onTokenError(e){
+  const p=state.pending; state.pending=null;
+  const m = e && e.type==='popup_closed' ? 'Cerraste la ventana de Google sin dar permiso.'
+          : e && e.type==='popup_failed_to_open' ? 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes e intenta de nuevo.'
+          : 'No se pudo completar el acceso con Google.';
+  p && p.reject(new Error(m));
+}
+function requestToken(prompt=''){
+  return new Promise((resolve,reject)=>{
+    state.pending={resolve,reject};
+    state.tokenClient.requestAccessToken({prompt});
+  });
+}
+
+async function api(url, opts={}, retry=true){
+  if(Date.now()>state.expires) await requestToken('');
+  const res = await fetch(url,{...opts, headers:{'Authorization':'Bearer '+state.token,'Content-Type':'application/json',...(opts.headers||{})}});
+  if(res.status===401 && retry){ await requestToken(''); return api(url,opts,false); }
+  if(!res.ok){
+    let m=res.statusText;
+    try{ const j=await res.json(); m=(j.error&&j.error.message)||m; }catch(_){}
+    if(res.status===403 && /not been used|disabled/i.test(m)) m+=' Activa Google Sheets API y Google Drive API en tu proyecto de Google Cloud.';
+    const err=new Error(m); err.status=res.status; throw err;
+  }
+  return res.status===204 ? null : res.json();
+}
+
+function setLogin(kind, text){
+  const el=$('loginMsg');
+  el.hidden=!text; el.textContent=text||''; el.className='msg'+(kind==='err'?' err':'');
+  $('connect').disabled = kind==='loading';
+}
+
+async function connect(){
+  const cid=($('clientId').value||getClientId()).trim();
+  if(location.protocol==='file:'){ $('fileWarn').hidden=false; return; }
+  if(!cid){
+    $('setup').open=true; $('clientId').focus();
+    setLogin('err','Pega primero tu ID de cliente de Google para continuar.'); return;
+  }
+  localStorage.setItem('inv_client_id',cid);
+  try{
+    setLogin('loading','Esperando tu permiso en la ventana de Google…');
+    await whenGsi();
+    state.tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPES,callback:onToken,error_callback:onTokenError});
+    await requestToken('');
+    setLogin('loading','Verificando tu cuenta…');
+    const u=await api('https://www.googleapis.com/oauth2/v3/userinfo');
+    state.email=u.email||'cuenta'; state.name=u.name||'';
+    setLogin('loading','Preparando tu hoja de cálculo…');
+    await ensureSpreadsheet();
+    await loadItems(true);
+    $('login').hidden=true; $('app').hidden=false;
+    $('acct').textContent=state.email; $('acct').title=state.email;
+    $('sheetLink').href=state.url;
+    showView('resumen');
+    clearInterval(state.timer);
+    state.timer=setInterval(autoRefresh,60000);
+    setLogin('', '');
+  }catch(e){
+    setLogin('err', e.message || 'No se pudo conectar.');
+  }
+}
+
+function logout(){
+  try{ if(state.token) google.accounts.oauth2.revoke(state.token,()=>{}); }catch(_){}
+  clearInterval(state.timer);
+  Object.assign(state,{token:null,expires:0,items:[],fileId:null});
+  $('app').hidden=true; $('login').hidden=false; setLogin('', '');
+}
+
+/* ============ Hoja de cálculo ============ */
+async function getMeta(id){
+  try{
+    const m=await api(`${SHEETS}/${id}?fields=spreadsheetUrl,sheets.properties`);
+    return m.sheets.some(s=>s.properties.title===TAB) ? m : null;
+  }catch(_){ return null; }
+}
+
+async function ensureSpreadsheet(){
+  const key='inv_file_'+state.email;
+  let id=localStorage.getItem(key), meta=null;
+  if(id) meta=await getMeta(id);
+  if(!meta){
+    try{
+      const q=encodeURIComponent(`name='${FILE_NAME}' and mimeType='application/vnd.google-apps.spreadsheet' and trashed=false`);
+      const r=await api(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=createdTime&fields=files(id)`);
+      for(const f of (r.files||[])){ meta=await getMeta(f.id); if(meta){ id=f.id; break; } }
+    }catch(_){}
+  }
+  if(!meta){ const c=await createSpreadsheet(); id=c.id; meta=c.meta; }
+  state.fileId=id; state.url=meta.spreadsheetUrl;
+  const tab=meta.sheets.find(s=>s.properties.title===TAB);
+  state.tabId=tab.properties.sheetId;
+  localStorage.setItem(key,id);
+}
+
+async function createSpreadsheet(){
+  const m=await api(SHEETS,{method:'POST',body:JSON.stringify({
+    properties:{title:FILE_NAME},
+    sheets:[
+      {properties:{sheetId:TAB_ID,title:TAB,gridProperties:{frozenRowCount:1}}},
+      {properties:{sheetId:DASH_ID,title:'Dashboard'}}
+    ]
+  })});
+  const id=m.spreadsheetId, I=TAB+'!';
+  const dash=[
+    ['Resumen del inventario',''],
+    ['',''],
+    ['Artículos',`=COUNTA(${I}A2:A1000)`],
+    ['Unidades en stock',`=SUM(${I}G2:G1000)`],
+    ['Valor a costo',`=SUMPRODUCT(${I}G2:G1000,${I}I2:I1000)`],
+    ['Valor a precio de venta',`=SUMPRODUCT(${I}G2:G1000,${I}J2:J1000)`],
+    ['Artículos con stock bajo',`=SUMPRODUCT((${I}A2:A1000<>"")*(${I}G2:G1000>0)*(${I}G2:G1000<=${I}H2:H1000))`],
+    ['Artículos agotados',`=SUMPRODUCT((${I}A2:A1000<>"")*(${I}G2:G1000=0))`]
+  ];
+  const cats=[
+    ['Categoría','Unidades'],
+    [`=IFERROR(UNIQUE(FILTER(${I}D2:D1000,${I}D2:D1000<>"")))`,`=ARRAYFORMULA(IF(A11:A1000="","",SUMIF(${I}D2:D1000,A11:A1000,${I}G2:G1000)))`]
+  ];
+  await api(`${SHEETS}/${id}/values:batchUpdate`,{method:'POST',body:JSON.stringify({
+    valueInputOption:'USER_ENTERED',
+    data:[
+      {range:`${TAB}!A1:M1`,values:[HEAD]},
+      {range:'Dashboard!A1:B8',values:dash},
+      {range:'Dashboard!A10:B11',values:cats}
+    ]
+  })});
+  const cur={numberFormat:{type:'CURRENCY',pattern:'"RD$"#,##0.00'}};
+  const bold={textFormat:{bold:true}};
+  await api(`${SHEETS}/${id}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[
+    {repeatCell:{range:{sheetId:TAB_ID,startRowIndex:0,endRowIndex:1},cell:{userEnteredFormat:{backgroundColor:{red:.078,green:.196,blue:.231},textFormat:{bold:true,foregroundColor:{red:1,green:1,blue:1}}}},fields:'userEnteredFormat(backgroundColor,textFormat)'}},
+    {repeatCell:{range:{sheetId:TAB_ID,startRowIndex:1,startColumnIndex:8,endColumnIndex:10},cell:{userEnteredFormat:cur},fields:'userEnteredFormat.numberFormat'}},
+    {repeatCell:{range:{sheetId:DASH_ID,startRowIndex:4,endRowIndex:6,startColumnIndex:1,endColumnIndex:2},cell:{userEnteredFormat:cur},fields:'userEnteredFormat.numberFormat'}},
+    {repeatCell:{range:{sheetId:DASH_ID,startRowIndex:0,endRowIndex:1},cell:{userEnteredFormat:{textFormat:{bold:true,fontSize:14}}},fields:'userEnteredFormat.textFormat'}},
+    {repeatCell:{range:{sheetId:DASH_ID,startRowIndex:9,endRowIndex:10},cell:{userEnteredFormat:bold},fields:'userEnteredFormat.textFormat'}},
+    {updateDimensionProperties:{range:{sheetId:DASH_ID,dimension:'COLUMNS',startIndex:0,endIndex:1},properties:{pixelSize:240},fields:'pixelSize'}},
+    {updateDimensionProperties:{range:{sheetId:DASH_ID,dimension:'COLUMNS',startIndex:1,endIndex:2},properties:{pixelSize:160},fields:'pixelSize'}},
+    {updateDimensionProperties:{range:{sheetId:TAB_ID,dimension:'COLUMNS',startIndex:0,endIndex:13},properties:{pixelSize:130},fields:'pixelSize'}},
+    {updateDimensionProperties:{range:{sheetId:TAB_ID,dimension:'COLUMNS',startIndex:2,endIndex:3},properties:{pixelSize:260},fields:'pixelSize'}}
+  ]})});
+  return {id, meta:{spreadsheetUrl:m.spreadsheetUrl, sheets:m.sheets}};
+}
+
+/* ============ Datos ============ */
+const rowToItem = r => { const n=v=>Number(v)||0, s=v=>String(v??''); return {
+  id:s(r[0]),sku:s(r[1]),nombre:s(r[2]),categoria:s(r[3]),material:s(r[4]),color:s(r[5]),
+  cantidad:n(r[6]),minimo:n(r[7]),costo:n(r[8]),precio:n(r[9]),proveedor:s(r[10]),ubicacion:s(r[11]),actualizado:s(r[12])}; };
+const itemToRow = i => [i.id,i.sku,i.nombre,i.categoria,i.material,i.color,i.cantidad,i.minimo,i.costo,i.precio,i.proveedor,i.ubicacion,i.actualizado];
+const rng = r => encodeURIComponent(r);
+
+async function loadItems(first=false){
+  const r=await api(`${SHEETS}/${state.fileId}/values/${rng(TAB+'!A2:M')}?valueRenderOption=UNFORMATTED_VALUE`);
+  state.items=(r.values||[]).map(rowToItem).filter(i=>i.id);
+  const d=new Date();
+  $('syncInfo').textContent=`Sincronizado con Google Sheets a las ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if(!first) render();
+  else if(!$('app').hidden) render();
+}
+
+function nextIds(count=1){
+  let max=0;
+  for(const i of state.items){ const m=/(\d+)$/.exec(i.id); if(m) max=Math.max(max,Number(m[1])); }
+  return Array.from({length:count},(_,k)=>'MUE-'+String(max+k+1).padStart(4,'0'));
+}
+
+async function appendItems(list){
+  await api(`${SHEETS}/${state.fileId}/values/${rng(TAB+'!A:M')}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
+    {method:'POST',body:JSON.stringify({values:list.map(itemToRow)})});
+}
+async function findRow(id){
+  const r=await api(`${SHEETS}/${state.fileId}/values/${rng(TAB+'!A2:A')}`);
+  const idx=(r.values||[]).findIndex(v=>v[0]===id);
+  if(idx<0) throw new Error('El artículo ya no existe en la hoja. Actualiza la lista.');
+  return idx+2;
+}
+async function updateItem(item){
+  const row=await findRow(item.id);
+  const data={...item,actualizado:nowStr()};
+  await api(`${SHEETS}/${state.fileId}/values/${rng(`${TAB}!A${row}:M${row}`)}?valueInputOption=RAW`,
+    {method:'PUT',body:JSON.stringify({values:[itemToRow(data)]})});
+}
+async function deleteItem(id){
+  const row=await findRow(id);
+  await api(`${SHEETS}/${state.fileId}:batchUpdate`,{method:'POST',body:JSON.stringify({requests:[
+    {deleteDimension:{range:{sheetId:state.tabId,dimension:'ROWS',startIndex:row-1,endIndex:row}}}
+  ]})});
+}
+
+async function run(fn, okMsg){
+  if(state.busy) return false;
+  state.busy=true; $('syncInfo').textContent='Sincronizando con Google Sheets…';
+  document.querySelectorAll('[data-act],#refresh').forEach(b=>b.disabled=true);
+  try{ await fn(); await loadItems(); toast(okMsg); return true; }
+  catch(e){ toast(e.message||'No se pudo guardar en Google Sheets.','err'); return false; }
+  finally{ state.busy=false; document.querySelectorAll('[data-act],#refresh').forEach(b=>b.disabled=false); }
+}
+
+async function autoRefresh(){
+  if(state.busy || $('dlgItem').open || $('dlgDel').open) return;
+  if(Date.now()>state.expires){ $('banner').hidden=false; return; }
+  try{ await loadItems(); }catch(_){}
+}
+
+/* ============ Render ============ */
+function stats(){
+  const s={n:state.items.length,units:0,cost:0,retail:0,low:[],out:[],cats:{}};
+  for(const i of state.items){
+    s.units+=i.cantidad; s.cost+=i.cantidad*i.costo; s.retail+=i.cantidad*i.precio;
+    const st=status(i); if(st==='out') s.out.push(i); else if(st==='low') s.low.push(i);
+    (s.cats[i.categoria||'Sin categoría'] ||= []).push(i);
+  }
+  return s;
+}
+
+function render(){ renderResumen(); renderCats(); renderTabla(); }
+
+function renderResumen(){
+  const el=$('view-resumen'), s=stats();
+  if(!s.n){
+    el.innerHTML=`<div class="empty"><h3>Aún no hay artículos en el inventario</h3>
+      <p>Agrega el primer artículo con el formulario, o carga unos ejemplos para ver cómo se ve el resumen. Todo se guarda en tu hoja de Google Sheets.</p>
+      <div class="actions"><button class="btn primary" data-act="new">Agregar artículo</button><button class="btn" data-act="seed">Cargar ejemplos</button></div></div>`;
+    return;
+  }
+  const alerts=s.low.length+s.out.length;
+  const catEntries=Object.entries(s.cats).map(([c,list])=>[c,list,list.reduce((a,i)=>a+i.cantidad,0)]).sort((a,b)=>b[2]-a[2]);
+  const maxU=Math.max(1,...catEntries.map(e=>e[2]));
+  const shelf=catEntries.map(([c,list,u])=>{
+    const w=Math.max(14,Math.round(u/maxU*100));
+    const segs=[...list].sort((a,b)=>b.cantidad-a.cantidad).map(i=>{
+      const st=status(i);
+      const fl = st==='out' ? '0 0 6px' : `${i.cantidad} 1 0%`;
+      return `<span class="seg ${st==='ok'?'':st}" style="flex:${fl}" title="${esc(i.nombre)}: ${i.cantidad} ${i.cantidad===1?'unidad':'unidades'}"></span>`;
+    }).join('');
+    return `<div class="shelf-row"><span class="name" title="${esc(c)}">${esc(c)}</span><div class="shelf-track"><div class="shelf" style="width:${w}%">${segs}</div></div><span class="tot">${nf0.format(u)} uds.</span></div>`;
+  }).join('');
+
+  const reorder=[...s.out,...s.low].sort((a,b)=>(a.cantidad-a.minimo)-(b.cantidad-b.minimo)).slice(0,8).map(i=>{
+    const st=status(i);
+    return `<div class="row"><div><b>${esc(i.nombre)}</b><small>${esc(i.categoria)}, mínimo ${i.minimo}</small></div>
+      <div class="end"><span class="pill ${st}">${i.cantidad} en stock</span><button class="btn mini" data-act="edit" data-id="${esc(i.id)}">Editar</button></div></div>`;
+  }).join('') || '<p class="muted" style="margin:6px 0 0">Todo el inventario está por encima del mínimo.</p>';
+
+  const top=[...state.items].map(i=>[i,i.cantidad*i.costo]).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const maxV=Math.max(1,top[0]?top[0][1]:1);
+  const topHtml=top.map(([i,v])=>`<div class="bar-row"><div class="top"><span>${esc(i.nombre)}</span><span>${money0(v)}</span></div><div class="bar"><i style="width:${Math.max(2,Math.round(v/maxV*100))}%"></i></div></div>`).join('');
+
+  const recent=[...state.items].filter(i=>i.actualizado).sort((a,b)=>b.actualizado.localeCompare(a.actualizado)).slice(0,5)
+    .map(i=>`<div class="row"><div><b>${esc(i.nombre)}</b><small>${esc(i.categoria)}</small></div><span class="muted" style="font-size:13px">${esc(i.actualizado)}</span></div>`).join('');
+
+  el.innerHTML=`
+    <div class="kpis">
+      <div class="kpi"><div class="l">Artículos</div><div class="v">${nf0.format(s.n)}</div><div class="s">${catEntries.length} ${catEntries.length===1?'categoría':'categorías'}</div></div>
+      <div class="kpi"><div class="l">Unidades en stock</div><div class="v">${nf0.format(s.units)}</div><div class="s">en todo el inventario</div></div>
+      <div class="kpi"><div class="l">Valor a costo</div><div class="v">${money0(s.cost)}</div><div class="s">A precio de venta: ${money0(s.retail)}</div></div>
+      <div class="kpi"><div class="l">Necesitan atención</div><div class="v ${alerts?'warn':''}">${alerts}</div><div class="s">${s.low.length} con stock bajo, ${s.out.length} agotados</div></div>
+    </div>
+    <div class="grid">
+      <div class="col">
+        <div class="panel"><h3>Stock por categoría</h3>
+          <p class="hint">Cada bloque es un artículo; su ancho es la cantidad en stock.</p>
+          ${shelf}
+          <div class="legend"><span><i></i>Disponible</span><span><i class="low"></i>Stock bajo</span><span><i class="out"></i>Agotado</span></div>
+        </div>
+        <div class="panel"><h3>Actualizados recientemente</h3>${recent||'<p class="muted">Sin fechas de actualización todavía.</p>'}</div>
+      </div>
+      <div class="col">
+        <div class="panel"><h3>Por reponer</h3>${reorder}</div>
+        <div class="panel"><h3>Mayor valor a costo</h3>${topHtml}</div>
+      </div>
+    </div>`;
+}
+
+function renderCats(){
+  const cats=[...new Set([...BASE_CATS,...state.items.map(i=>i.categoria).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'es'));
+  $('catList').innerHTML=cats.map(c=>`<option value="${esc(c)}">`).join('');
+  const used=[...new Set(state.items.map(i=>i.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const cur=$('fcat').value;
+  $('fcat').innerHTML='<option value="">Todas las categorías</option>'+used.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  $('fcat').value=used.includes(cur)?cur:'';
+}
+
+function filtered(){
+  const q=norm($('q').value.trim()), c=$('fcat').value, st=$('fest').value;
+  return state.items.filter(i=>
+    (!c||i.categoria===c) && (!st||status(i)===st) &&
+    (!q||norm([i.id,i.sku,i.nombre,i.categoria,i.material,i.color,i.proveedor,i.ubicacion].join(' ')).includes(q)));
+}
+
+function renderTabla(){
+  const list=filtered();
+  $('count').textContent=`${list.length} de ${state.items.length} artículos`;
+  if(!list.length){
+    $('rows').innerHTML=`<tr><td colspan="8" style="padding:34px 12px;color:var(--muted)">${state.items.length?'Ningún artículo coincide con los filtros.':'Aún no hay artículos. Usa “Nuevo artículo” para agregar el primero.'}</td></tr>`;
+    return;
+  }
+  $('rows').innerHTML=list.map(i=>{
+    const st=status(i), id=esc(i.id), sub=[i.material,i.color].filter(Boolean).join(', ');
+    return `<tr>
+      <td class="code">${id}${i.sku?`<small>${esc(i.sku)}</small>`:''}</td>
+      <td><b>${esc(i.nombre)}</b>${sub?`<small>${esc(sub)}</small>`:''}</td>
+      <td>${esc(i.categoria)}</td>
+      <td><div class="stock">
+        <button class="step" data-act="dec" data-id="${id}" aria-label="Restar una unidad a ${esc(i.nombre)}">−</button>
+        <span class="qty">${i.cantidad}</span>
+        <button class="step" data-act="inc" data-id="${id}" aria-label="Sumar una unidad a ${esc(i.nombre)}">+</button>
+        <span class="pill ${st}">${statusLabel[st]}</span></div></td>
+      <td class="num">${money(i.costo)}</td>
+      <td class="num">${money(i.precio)}</td>
+      <td>${esc(i.ubicacion)}</td>
+      <td><div class="row-actions">
+        <button class="btn mini" data-act="edit" data-id="${id}">Editar</button>
+        <button class="btn mini" data-act="del" data-id="${id}">Eliminar</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function showView(v){
+  state.view=v;
+  $('view-resumen').hidden = v!=='resumen';
+  $('view-articulos').hidden = v!=='articulos';
+  $('title').textContent = v==='resumen' ? 'Resumen' : 'Artículos';
+  document.querySelectorAll('.nav-btn').forEach(b=>{
+    if(b.dataset.view===v) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current');
+  });
+}
+
+/* ============ Formularios ============ */
+const FIELDS=['nombre','sku','categoria','material','color','cantidad','minimo','costo','precio','proveedor','ubicacion'];
+
+function openForm(item){
+  $('itemForm').reset();
+  $('f_id').value=item?item.id:'';
+  $('dlgItemTitle').textContent=item?'Editar artículo':'Nuevo artículo';
+  $('saveItem').textContent=item?'Guardar cambios':'Agregar artículo';
+  FIELDS.forEach(k=>{ $('f_'+k).value = item ? item[k] : ''; });
+  if(!item){ $('f_cantidad').value=0; $('f_minimo').value=1; $('f_costo').value=0; $('f_precio').value=0; }
+  $('dlgItem').showModal();
+  $('f_nombre').focus();
+}
+
+async function submitForm(e){
+  e.preventDefault();
+  const form=$('itemForm');
+  if(!form.reportValidity()) return;
+  const v=k=>$('f_'+k).value.trim();
+  const data={
+    nombre:v('nombre'),sku:v('sku'),categoria:v('categoria'),material:v('material'),color:v('color'),
+    cantidad:Math.max(0,Math.round(Number(v('cantidad'))||0)),minimo:Math.max(0,Math.round(Number(v('minimo'))||0)),
+    costo:Math.max(0,Number(v('costo'))||0),precio:Math.max(0,Number(v('precio'))||0),
+    proveedor:v('proveedor'),ubicacion:v('ubicacion')
+  };
+  const id=$('f_id').value;
+  $('saveItem').disabled=true;
+  const ok = id
+    ? await run(()=>updateItem({...data,id}), `Se guardaron los cambios de “${data.nombre}”`)
+    : await run(()=>appendItems([{...data,id:nextIds(1)[0],actualizado:nowStr()}]), `Se agregó “${data.nombre}”`);
+  $('saveItem').disabled=false;
+  if(ok) $('dlgItem').close();
+}
+
+function askDelete(id){
+  const it=state.items.find(i=>i.id===id); if(!it) return;
+  state.deleteId=id;
+  $('delText').textContent=`Se eliminará “${it.nombre}” (${it.id}) y su fila en la hoja de Google Sheets. Esta acción no se puede deshacer desde la app.`;
+  $('dlgDel').showModal();
+}
+
+async function adjust(id,delta){
+  const it=state.items.find(i=>i.id===id); if(!it) return;
+  const q=Math.max(0,it.cantidad+delta); if(q===it.cantidad) return;
+  await run(()=>updateItem({...it,cantidad:q}), `Stock de “${it.nombre}”: ${q}`);
+}
+
+const SEED=[
+  ['Sofá seccional Milán','SOF-001','Sala','Tela antimanchas','Gris grafito',6,3,38500,57900,'Importadora Caribe','Exhibición'],
+  ['Mecedora de caoba','SAL-031','Sala','Caoba','Miel',9,2,5600,9500,'Ebanistería Santiago','Exhibición'],
+  ['Mesa de comedor Roble 6 puestos','COM-014','Comedor','Roble macizo','Natural',4,2,21800,33500,'Taller Don Rafael','Almacén'],
+  ['Silla de comedor Capri','COM-020','Comedor','Madera y mimbre','Beige',2,8,2900,4850,'Taller Don Rafael','Almacén'],
+  ['Cama king Bali','DOR-005','Dormitorio','Caoba','Nogal',3,2,26400,41900,'Ebanistería Santiago','Exhibición'],
+  ['Colchón ortopédico Queen','DOR-021','Colchones','Espuma de alta densidad','Blanco',0,4,9800,15900,'Colchones del Cibao','Almacén'],
+  ['Escritorio ejecutivo Nórdico','OFI-003','Oficina','MDF y metal','Blanco',7,3,7200,11900,'Importadora Caribe','Almacén'],
+  ['Juego de patio Cabarete','EXT-002','Exterior','Aluminio y textileno','Negro',1,2,14900,23900,'Importadora Caribe','Almacén']
+];
+async function seed(){
+  const ids=nextIds(SEED.length), t=nowStr();
+  const list=SEED.map((r,k)=>({id:ids[k],nombre:r[0],sku:r[1],categoria:r[2],material:r[3],color:r[4],cantidad:r[5],minimo:r[6],costo:r[7],precio:r[8],proveedor:r[9],ubicacion:r[10],actualizado:t}));
+  await run(()=>appendItems(list),'Se cargaron los artículos de ejemplo');
+}
+
+/* ============ Eventos ============ */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'); if(b){
+    const id=b.dataset.id;
+    switch(b.dataset.act){
+      case 'new': openForm(null); break;
+      case 'edit': openForm(state.items.find(i=>i.id===id)); break;
+      case 'del': askDelete(id); break;
+      case 'inc': adjust(id,1); break;
+      case 'dec': adjust(id,-1); break;
+      case 'seed': seed(); break;
+    }
+    return;
+  }
+  const n=e.target.closest('.nav-btn'); if(n) showView(n.dataset.view);
+});
+
+window.addEventListener('DOMContentLoaded',()=>{
+  $('clientId').value=getClientId();
+  if(CLIENT_ID) $('setup').hidden=true;
+  if(location.protocol==='file:') $('fileWarn').hidden=false;
+  $('connect').addEventListener('click',connect);
+  $('logout').addEventListener('click',logout);
+  $('refresh').addEventListener('click',()=>run(async()=>{},'Datos actualizados'));
+  $('reconnect').addEventListener('click',async()=>{
+    try{ await requestToken(''); await loadItems(); toast('Sesión reconectada'); }catch(e){ toast(e.message,'err'); }
+  });
+  $('itemForm').addEventListener('submit',submitForm);
+  $('cancelItem').addEventListener('click',()=>$('dlgItem').close());
+  $('cancelDel').addEventListener('click',()=>$('dlgDel').close());
+  $('confirmDel').addEventListener('click',async()=>{
+    const it=state.items.find(i=>i.id===state.deleteId); if(!it) return $('dlgDel').close();
+    $('confirmDel').disabled=true;
+    const ok=await run(()=>deleteItem(it.id),`Se eliminó “${it.nombre}”`);
+    $('confirmDel').disabled=false;
+    if(ok) $('dlgDel').close();
+  });
+  ['q','fcat','fest'].forEach(id=>$(id).addEventListener('input',renderTabla));
+  $('fcat').addEventListener('change',renderTabla); $('fest').addEventListener('change',renderTabla);
+});
+</script>
+</body>
+</html>
