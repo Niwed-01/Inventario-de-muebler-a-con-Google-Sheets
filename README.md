@@ -1,1 +1,0 @@
-# Inventario-de-muebler-a-con-Google-Sheets
