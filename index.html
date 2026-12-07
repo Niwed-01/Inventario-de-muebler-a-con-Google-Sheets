@@ -1,21 +1,4 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inventario de la mueblería</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
-<style>
-:root{
-  --petrol:#14323B; --petrol-2:#1D4551; --brass:#B98B2F;
-  --paper:#F1F2EE; --panel:#FBFBF9; --ink:#1A2227; --muted:#5E6A71; --line:#D8DCD6;
-  --ok:#3B7A57; --low:#B26B12; --low-ink:#8A5208; --out:#A83A32;
-  --head:'Bricolage Grotesque',system-ui,sans-serif;
-  --body:'Instrument Sans',system-ui,sans-serif;
-}
+﻿<!DOCTYPE html>
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;font-family:var(--body);font-size:15px;line-height:1.5;background:var(--paper);color:var(--ink)}
@@ -182,21 +165,22 @@ dialog::backdrop{background:rgba(20,50,59,.5)}
     </div>
   </section>
   <section class="login-form">
-    <h2>Conecta tu cuenta de Google</h2>
-    <p class="muted" style="margin:0">Necesitamos tu permiso para crear la hoja “Inventario Mueblería” en tu Drive y mantenerla actualizada. Solo accedemos a los archivos creados por esta app.</p>
+    <h2>Inicia sesión con Google</h2>
+    <p class="muted" style="margin:0">Entra con tu cuenta de Google para abrir tu inventario. La primera vez Google te pedirá permiso para crear y actualizar la hoja en tu Drive.</p>
     <div id="fileWarn" class="msg err" hidden>Abre esta página desde un servidor local, por ejemplo <b>http://localhost:5500</b>. Google no permite iniciar sesión cuando el archivo se abre directamente desde el disco.</div>
     <button id="connect" class="gbtn" type="button">
       <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.100 0 24s.9 7.600 2.600 10.800l7.900-6.100z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.500-5.800c-2.100 1.400-4.800 2.300-8.400 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/></svg>
-      Conectar con Google
+      Iniciar sesión con Google
     </button>
     <div id="loginMsg" class="msg" hidden role="status"></div>
+    <p class="muted" style="margin:0;font-size:13px">Solo se accede a los archivos que esta app crea en tu Google Drive.</p>
     <details class="setup" id="setup">
-      <summary>Configurar el ID de cliente de Google</summary>
+      <summary>Configuración (solo el dueño, una vez)</summary>
+      <p style="margin:10px 0 0">Para que el botón funcione en tu dominio (GitHub Pages/Vercel), pega aquí tu ID de cliente de Google. Se guarda en este navegador. Si vas a publicar la app para otros, es mejor pegarlo en el código (constante <code>CLIENT_ID</code> en <code>index.html</code>).</p>
       <ol>
         <li>En <b>console.cloud.google.com</b> crea un proyecto y activa <b>Google Sheets API</b> y <b>Google Drive API</b>.</li>
         <li>En la pantalla de consentimiento OAuth elige tipo <b>Externo</b> y agrega tu correo como usuario de prueba.</li>
-        <li>En Credenciales crea un <b>ID de cliente OAuth</b> de tipo <b>Aplicación web</b>. En “Orígenes autorizados de JavaScript” agrega <code>http://localhost:5500</code>.</li>
-        <li>Pega el ID de cliente aquí abajo. Se guarda en este navegador.</li>
+        <li>En Credenciales crea un <b>ID de cliente OAuth</b> (tipo <b>Aplicación web</b>). En “Orígenes autorizados de JavaScript” agrega la URL donde publiques la app (esta página): <code id="originHint"></code>. También puedes agregar <code>http://localhost:5500</code> para pruebas.</li>
       </ol>
       <div class="field-inline">
         <label for="clientId" style="font-weight:600;font-size:13px">ID de cliente</label>
@@ -304,8 +288,12 @@ dialog::backdrop{background:rgba(20,50,59,.5)}
 
 <script>
 /* ============ Configuración ============ */
-// Opcional: pega aquí tu ID de cliente para no escribirlo en la pantalla de inicio.
-const CLIENT_ID = '';
+// PEGA AQUÍ tu ID de cliente de Google (una sola vez). Así nadie tendrá que escribirlo en la pantalla.
+// Créalo en console.cloud.google.com > Credenciales > ID de cliente OAuth (tipo "Aplicación web").
+// En "Orígenes autorizados de JavaScript" agrega la URL donde publiques la app, por ejemplo:
+//   https://tuusuario.github.io   o   https://tu-app.vercel.app   (y http://localhost:5500 para pruebas)
+// También activa en el proyecto: Google Sheets API y Google Drive API.
+const CLIENT_ID = 'PEGA_AQUI_TU_CLIENT_ID.apps.googleusercontent.com';
 
 const SCOPES = 'openid email profile https://www.googleapis.com/auth/drive.file';
 const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
@@ -339,7 +327,12 @@ const status = i => i.cantidad<=0 ? 'out' : (i.cantidad<=i.minimo ? 'low' : 'ok'
 const statusLabel = {ok:'Disponible',low:'Stock bajo',out:'Agotado'};
 
 /* ============ Autenticación con Google ============ */
-function getClientId(){ return (CLIENT_ID || localStorage.getItem('inv_client_id') || '').trim(); }
+function getClientId(){
+  const fromCode = (CLIENT_ID || '').trim();
+  // Si el dueño pegó el ID en el código, úsalo siempre (y limpia un valor viejo guardado).
+  if(fromCode && !fromCode.includes('PEGA_AQUI')) return fromCode;
+  return (localStorage.getItem('inv_client_id') || '').trim();
+}
 
 function whenGsi(){
   return new Promise((resolve,reject)=>{
@@ -395,23 +388,30 @@ function setLogin(kind, text){
   $('connect').disabled = kind==='loading';
 }
 
-async function connect(){
+async function connect(silent=false){
   const cid=($('clientId').value||getClientId()).trim();
   if(location.protocol==='file:'){ $('fileWarn').hidden=false; return; }
-  if(!cid){
-    $('setup').open=true; $('clientId').focus();
-    setLogin('err','Pega primero tu ID de cliente de Google para continuar.'); return;
+  if(!cid || cid.includes('PEGA_AQUI')){
+    if(silent) return;
+    $('setup').open=true; $('setup').hidden=false; $('clientId').focus();
+    setLogin('err','Falta configurar el ID de cliente de Google (una sola vez). Abre “Configuración”, pégalo y vuelve a intentar.'); 
+    return;
   }
   localStorage.setItem('inv_client_id',cid);
   try{
-    setLogin('loading','Esperando tu permiso en la ventana de Google…');
+    if(silent) setLogin('loading','Reconectando con Google...');
+    else setLogin('loading','Esperando tu permiso en la ventana de Google...');
     await whenGsi();
-    state.tokenClient=google.accounts.oauth2.initTokenClient({client_id:cid,scope:SCOPES,callback:onToken,error_callback:onTokenError});
+    const hint = localStorage.getItem('inv_email') || '';
+    const cfg = {client_id:cid,scope:SCOPES,callback:onToken,error_callback:onTokenError};
+    if(hint) cfg.hint = hint; // sugiere tu correo en la ventana de Google
+    state.tokenClient=google.accounts.oauth2.initTokenClient(cfg);
+    // Reconexión silenciosa: no fuerza selector de cuenta si ya hay consentimiento.
     await requestToken('');
-    setLogin('loading','Verificando tu cuenta…');
+    setLogin('loading','Verificando tu cuenta...');
     const u=await api('https://www.googleapis.com/oauth2/v3/userinfo');
     state.email=u.email||'cuenta'; state.name=u.name||'';
-    setLogin('loading','Preparando tu hoja de cálculo…');
+    setLogin('loading','Preparando tu hoja de cálculo...');
     await ensureSpreadsheet();
     await loadItems(true);
     $('login').hidden=true; $('app').hidden=false;
@@ -420,17 +420,30 @@ async function connect(){
     showView('resumen');
     clearInterval(state.timer);
     state.timer=setInterval(autoRefresh,60000);
+    localStorage.setItem('inv_connected','1');
+    localStorage.setItem('inv_email', state.email);
     setLogin('', '');
   }catch(e){
+    if(silent){
+      setLogin('', '');
+      return;
+    }
     setLogin('err', e.message || 'No se pudo conectar.');
   }
 }
-
-function logout(){
   try{ if(state.token) google.accounts.oauth2.revoke(state.token,()=>{}); }catch(_){}
   clearInterval(state.timer);
   Object.assign(state,{token:null,expires:0,items:[],fileId:null});
   $('app').hidden=true; $('login').hidden=false; setLogin('', '');
+}
+
+
+function logout(){
+  try{ if(state.token) google.accounts.oauth2.revoke(state.token,()=>{}); }catch(_){ }
+  clearInterval(state.timer);
+  localStorage.removeItem('inv_connected');
+  Object.assign(state,{token:null,expires:0,items:[],fileId:null});
+  app.hidden=true; login.hidden=false; setLogin('', '');
 }
 
 /* ============ Hoja de cálculo ============ */
@@ -518,8 +531,7 @@ async function loadItems(first=false){
   state.items=(r.values||[]).map(rowToItem).filter(i=>i.id);
   const d=new Date();
   $('syncInfo').textContent=`Sincronizado con Google Sheets a las ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  if(!first) render();
-  else if(!$('app').hidden) render();
+  if(!first || !$('app').hidden) render();
 }
 
 function nextIds(count=1){
@@ -771,10 +783,21 @@ document.addEventListener('click',e=>{
 });
 
 window.addEventListener('DOMContentLoaded',()=>{
-  $('clientId').value=getClientId();
-  if(CLIENT_ID) $('setup').hidden=true;
+  const fromCode = (CLIENT_ID || '').trim();
+  const hasBuiltIn = !!(fromCode && !fromCode.includes('PEGA_AQUI'));
+  const savedId = getClientId();
+  $('clientId').value = savedId;
+  $('clientId').addEventListener('change', () => { const v = $('clientId').value.trim(); if(v) localStorage.setItem('inv_client_id', v); });
+  if(hasBuiltIn){
+    // El ID ya está en el código: ocultar la configuración para que parezca un login normal.
+    $('setup').hidden = true;
+  } else {
+    if(!savedId) $('setup').open = true; // mostrar configuración si aún no hay ID
+  }
   if(location.protocol==='file:') $('fileWarn').hidden=false;
-  $('connect').addEventListener('click',connect);
+  const origin = location.origin && location.origin!=='null' ? location.origin : '(usa la URL de tu sitio publicado)';
+  const oh = $('originHint'); if(oh) oh.textContent = origin;
+  $('connect').addEventListener('click', () => connect(false));
   $('logout').addEventListener('click',logout);
   $('refresh').addEventListener('click',()=>run(async()=>{},'Datos actualizados'));
   $('reconnect').addEventListener('click',async()=>{
@@ -792,7 +815,14 @@ window.addEventListener('DOMContentLoaded',()=>{
   });
   ['q','fcat','fest'].forEach(id=>$(id).addEventListener('input',renderTabla));
   $('fcat').addEventListener('change',renderTabla); $('fest').addEventListener('change',renderTabla);
+
+  // Si ya hay un ID guardado y el usuario conectó antes, intenta reconectar en silencio.
+  if(savedId && localStorage.getItem('inv_connected')==='1' && location.protocol!=='file:'){
+    connect(true);
+  }
 });
 </script>
 </body>
 </html>
+
+
